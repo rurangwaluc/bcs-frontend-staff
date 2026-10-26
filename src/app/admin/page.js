@@ -16,6 +16,7 @@ import AdminCoverageModal from "../../components/admin/AdminCoverageModal";
 import AdminCoverageWorkspacePanel from "../../components/admin/AdminCoverageWorkspacePanel";
 import AdminDashboardSection from "../../components/admin/AdminDashboardSection";
 import AdminDeleteProductModal from "../../components/admin/AdminDeleteProductModal";
+import AdminEditProductModal from "../../components/admin/AdminEditProductModal";
 import AdminEvidenceForm from "../../components/admin/AdminEvidenceForm";
 import AdminInventoryRequestsSection from "../../components/admin/AdminInventoryRequestsSection";
 import AdminInventorySection from "../../components/admin/AdminInventorySection";
@@ -37,10 +38,12 @@ import RoleBar from "../../components/RoleBar";
 import SuppliersPanel from "../../components/SuppliersPanel";
 import { useAdminPageState } from "../../components/hooks/admin/useAdminPageState";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 export default function AdminPage() {
   const router = useRouter();
   const admin = useAdminPageState({ router });
+  const [editingProduct, setEditingProduct] = useState(null);
 
   if (admin.bootLoading) {
     return <div className="min-h-screen bg-[var(--app-bg)]" />;
@@ -162,7 +165,7 @@ export default function AdminPage() {
         ) : null}
 
         {admin.section === "inventory" && !admin.isStoreKeeperCoverage ? (
-          <AdminInventorySection {...admin.inventoryProps} />
+          <AdminInventorySection {...admin.inventoryProps} onOpenEditProduct={setEditingProduct} />
         ) : null}
 
         {admin.section === "arrivals" && !admin.isStoreKeeperCoverage ? (
@@ -281,6 +284,7 @@ export default function AdminPage() {
       <AdminCancelSaleModal {...admin.cancelModalProps} />
       <AdminArchiveRestoreProductModal {...admin.archiveModalProps} />
       <AdminDeleteProductModal {...admin.deleteModalProps} />
+      <AdminEditProductModal product={editingProduct} onClose={() => setEditingProduct(null)} onSaved={async () => { await Promise.all([admin.inventoryProps.loadProducts?.({ includeInactive: admin.inventoryProps.showArchivedProducts }), admin.inventoryProps.loadInventory?.()]); }} />
     </div>
   );
 }

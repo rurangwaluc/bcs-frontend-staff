@@ -227,6 +227,7 @@ function ProductAdminCard({
   onArchive,
   onRestore,
   onDelete,
+  onEdit,
 }) {
   const name =
     product?.displayName ||
@@ -309,6 +310,9 @@ function ProductAdminCard({
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+        {!archived ? (
+          <button type="button" className="min-h-10 rounded-2xl border border-[var(--border)] bg-[var(--card-2)] px-4 py-2 text-xs font-semibold text-[var(--app-fg)]" onClick={() => onEdit?.(product)}>Edit name / quantity</button>
+        ) : null}
         <AsyncButton
           variant="secondary"
           size="sm"
@@ -399,6 +403,7 @@ export default function AdminInventorySection({
   onOpenArchiveProduct,
   onOpenRestoreProduct,
   onOpenDeleteProduct,
+  onOpenEditProduct,
 }) {
   const inventoryRows = Array.isArray(filteredInventory)
     ? filteredInventory
@@ -643,6 +648,7 @@ export default function AdminInventorySection({
                     onArchive={onOpenArchiveProduct}
                     onRestore={onOpenRestoreProduct}
                     onDelete={onOpenDeleteProduct}
+                    onEdit={onOpenEditProduct}
                   />
                 );
               })}
