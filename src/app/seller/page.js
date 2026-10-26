@@ -335,6 +335,8 @@ export default function SellerPage() {
   const [sales, setSales] = useState([]);
   const [salesLoading, setSalesLoading] = useState(false);
   const [salesQ, setSalesQ] = useState("");
+  const [salesFrom, setSalesFrom] = useState("");
+  const [salesTo, setSalesTo] = useState("");
 
   const [customerQ, setCustomerQ] = useState("");
   const [customerResults, setCustomerResults] = useState([]);
@@ -614,9 +616,16 @@ export default function SellerPage() {
       .trim()
       .toLowerCase();
 
-    if (!q) return list;
-
     return list.filter((s) => {
+      const recordedAt = s?.createdAt || s?.created_at || s?.completedAt || s?.completed_at;
+      if (salesFrom || salesTo) {
+        const date = new Date(recordedAt || 0);
+        if (!Number.isFinite(date.getTime())) return false;
+        const localDay = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+        if (salesFrom && localDay < salesFrom) return false;
+        if (salesTo && localDay > salesTo) return false;
+      }
+      if (!q) return true;
       const id = String(s?.id ?? "");
       const st = String(s?.status ?? "");
       const statusReadable = st.toUpperCase() === "PENDING" ? "CREDIT" : st;
@@ -638,14 +647,14 @@ export default function SellerPage() {
         pm.includes(q)
       );
     });
-  }, [sales, salesQ]);
+  }, [sales, salesQ, salesFrom, salesTo]);
 
   const salesSorted = useMemo(() => {
     const list = Array.isArray(filteredSales) ? filteredSales : [];
     return list.slice().sort((a, b) => Number(b?.id || 0) - Number(a?.id || 0));
   }, [filteredSales]);
 
-  const showAllSales = String(salesQ || "").trim().length > 0;
+  const showAllSales = Boolean(String(salesQ || "").trim() || salesFrom || salesTo);
 
   const salesToShow = useMemo(() => {
     return showAllSales ? salesSorted.slice(0, 200) : salesSorted.slice(0, 10);
@@ -1612,6 +1621,10 @@ export default function SellerPage() {
                 loadSales={loadSales}
                 salesQ={salesQ}
                 setSalesQ={setSalesQ}
+                salesFrom={salesFrom}
+                setSalesFrom={setSalesFrom}
+                salesTo={salesTo}
+                setSalesTo={setSalesTo}
                 salesToShow={salesToShow}
                 salePayMethod={salePayMethod}
                 setSalePayMethod={setSalePayMethod}

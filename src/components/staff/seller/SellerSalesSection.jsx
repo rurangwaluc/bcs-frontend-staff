@@ -213,6 +213,10 @@ export default function SellerSalesSection({
   loadSales,
   salesQ,
   setSalesQ,
+  salesFrom,
+  setSalesFrom,
+  salesTo,
+  setSalesTo,
   salesToShow,
   salePayMethod,
   setSalePayMethod,
@@ -234,7 +238,7 @@ export default function SellerSalesSection({
       title="My sales"
       hint={
         showAllSales
-          ? "Showing matching sales from your search."
+          ? "Showing sales matching your filters."
           : "Showing the 10 most recent sales first."
       }
       right={
@@ -275,6 +279,24 @@ export default function SellerSalesSection({
                 <option value="DESC">Newest first</option>
                 <option value="ASC">Oldest first</option>
               </Select>
+            </div>
+            <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+              <label className="block text-sm text-[var(--app-fg)]">
+                <span className="mb-2 block text-xs font-semibold app-muted">From date</span>
+                <input type="date" value={salesFrom} max={salesTo || undefined}
+                  onChange={(e) => setSalesFrom(e.target.value)}
+                  className="app-focus w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2.5 text-sm text-[var(--app-fg)]" />
+              </label>
+              <label className="block text-sm text-[var(--app-fg)]">
+                <span className="mb-2 block text-xs font-semibold app-muted">To date</span>
+                <input type="date" value={salesTo} min={salesFrom || undefined}
+                  onChange={(e) => setSalesTo(e.target.value)}
+                  className="app-focus w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2.5 text-sm text-[var(--app-fg)]" />
+              </label>
+              <button type="button" onClick={() => { setSalesQ(""); setSalesFrom(""); setSalesTo(""); }}
+                className="app-focus rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-2.5 text-sm font-semibold text-[var(--app-fg)] hover:bg-[var(--hover)]">
+                Clear filters
+              </button>
             </div>
           </div>
         </div>
@@ -622,7 +644,7 @@ export default function SellerSalesSection({
 
         {!showAllSales ? (
           <div className="text-xs text-[var(--muted)]">
-            Tip: use search to quickly find older sales.
+            Tip: search or choose dates to find sales in the loaded history.
           </div>
         ) : null}
       </div>
