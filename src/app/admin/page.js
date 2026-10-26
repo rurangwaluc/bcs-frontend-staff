@@ -53,7 +53,7 @@ export default function AdminPage() {
   const adminRole = String(admin.me?.role || "")
     .trim()
     .toLowerCase();
-  const canCreateExpenseDirectly =
+  const canSubmitExpenseRequest =
     adminRole === "owner" || adminRole === "admin";
 
   return (
@@ -201,14 +201,14 @@ export default function AdminPage() {
         {admin.section === "expenses" ? (
           <AdminSectionCard
             title="Operating expenses"
-            hint="Admin expense control for operating costs, cross-staff visibility, money-out tracking, and controlled voiding."
+            hint="Submit operating expenses for owner approval and review recorded spending."
           >
             <ExpensesPanel
               key={`expenses-${admin.refreshNonce}`}
               title="Admin expenses"
-              subtitle="Review operating expenses, inspect money-out records, and void incorrect entries with a clear reason."
+              subtitle="Submit requests for owner approval and review posted expenses."
               defaultLocationId={admin.me?.locationId || ""}
-              canCreateExpense={canCreateExpenseDirectly}
+              canCreateExpense={canSubmitExpenseRequest}
               canVoidExpense
             />
           </AdminSectionCard>

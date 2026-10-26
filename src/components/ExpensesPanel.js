@@ -447,8 +447,8 @@ function CreateExpenseModal({
       return;
     }
 
-    if (!Number.isFinite(amount) || amount <= 0) {
-      setErrorText("Amount must be greater than zero.");
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      setErrorText("Enter a valid whole RWF amount greater than zero.");
       return;
     }
 
@@ -482,7 +482,7 @@ function CreateExpenseModal({
     } catch (e2) {
       setSubmitState("idle");
       setErrorText(
-        e2?.data?.error || e2?.message || "Failed to create expense",
+        e2?.data?.error || e2?.message || "Failed to send expense request",
       );
     }
   }
@@ -491,8 +491,8 @@ function CreateExpenseModal({
 
   return (
     <ModalShell
-      title="Create expense"
-      subtitle="Record a controlled operating expense with branch, money source, and reason."
+      title="Request expense approval"
+      subtitle="Submit an operating expense to the owner. Money is deducted only after approval."
       onClose={handleClose}
     >
       {errorText ? <Banner kind="danger">{errorText}</Banner> : null}
@@ -638,9 +638,8 @@ function CreateExpenseModal({
         </div>
 
         <div className="rounded-[18px] border border-[var(--border)] bg-[var(--card-2)] p-3 text-xs text-[var(--muted)]">
-          Admin creates expenses directly. Use this for operating expenses only.
-          Stock buying and supplier purchasing must stay in supplier and
-          inventory flows.
+          Your request goes to the owner for approval. No money is deducted until it is approved.
+          Stock buying and supplier purchasing remain in their existing workflows.
         </div>
 
         <div className="flex justify-end gap-2 pt-2">
@@ -656,9 +655,9 @@ function CreateExpenseModal({
             type="submit"
             variant="primary"
             state={submitState}
-            text="Create expense"
-            loadingText="Creating…"
-            successText="Created"
+            text="Send for approval"
+            loadingText="Sending…"
+            successText="Sent"
           />
         </div>
       </form>
@@ -1018,7 +1017,7 @@ export default function ExpensesPanel({
           variant="primary"
           size="sm"
           state="idle"
-          text="Create expense"
+          text="Request expense"
           loadingText="Opening…"
           successText="Done"
           onClick={() => setCreateOpen(true)}
