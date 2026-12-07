@@ -1328,7 +1328,7 @@ export default function ManagerPage() {
                 <ExpensesPanel
                   key={`expenses-${refreshNonce}`}
                   title="Manager expenses"
-                  subtitle="Create and review operating expenses separately from the cashier session screen."
+                  subtitle="Submit an expense for Owner approval and track Pending / Approved / Rejected decisions."
                   defaultLocationId={me?.locationId || ""}
                   canCreateExpense
                   canVoidExpense

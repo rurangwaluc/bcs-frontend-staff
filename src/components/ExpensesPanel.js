@@ -94,6 +94,7 @@ function normalizeExpenseRequest(row) {
     note: row.note ?? "",
     ownerDecisionNote: row.ownerDecisionNote ?? row.owner_decision_note ?? "",
     postedExpenseId: row.postedExpenseId ?? row.posted_expense_id ?? null,
+    decidedAt: row.decidedAt ?? row.decided_at ?? null,
     createdAt: row.createdAt ?? row.created_at ?? null,
   };
 }
@@ -780,7 +781,7 @@ export default function ExpensesPanel({
   const [selectedExpenseId, setSelectedExpenseId] = useState(null);
   const [requestLoading, setRequestLoading] = useState(true);
   const [expenseRequests, setExpenseRequests] = useState([]);
-  const [requestStatus, setRequestStatus] = useState("PENDING");
+  const [requestStatus, setRequestStatus] = useState("");
 
   const [q, setQ] = useState("");
   const [locationId, setLocationId] = useState(defaultLocationId || "");
@@ -1032,13 +1033,13 @@ export default function ExpensesPanel({
 
       <SectionCard
         title={'Expense requests'}
-        hint={'Track requests waiting for owner approval before money is posted as an expense.'}
+        hint={'Track your requests and Owner decisions. Funds are deducted only after Owner approval.'}
         right={
           <Select value={requestStatus} onChange={(e) => setRequestStatus(e.target.value)} className={'max-w-[180px]'}>
+            <option value={''}>All requests</option>
             <option value={'PENDING'}>Pending</option>
             <option value={'APPROVED'}>Approved</option>
             <option value={'REJECTED'}>Rejected</option>
-            <option value={''}>All requests</option>
           </Select>
         }
       >
@@ -1049,13 +1050,17 @@ export default function ExpensesPanel({
               <MetricCard label={'Requests'} value={String(requestOverview.total)} sub={'Current view'} />
               <MetricCard label={'Pending'} value={String(requestOverview.pending)} sub={'Waiting for owner'} tone={requestOverview.pending > 0 ? 'warn' : 'default'} />
               <MetricCard label={'Approved'} value={String(requestOverview.approved)} sub={'Posted by owner'} />
-              <MetricCard label={'Requested value'} value={money(requestOverview.amount)} sub={'Visible requests'} tone={requestOverview.amount > 0 ? 'warn' : 'default'} />
+              <MetricCard label={'Rejected'} value={String(requestOverview.rejected)} sub={'No deduction'} tone={requestOverview.rejected > 0 ? 'danger' : 'default'} />
             </div>
           </Surface>
 
           <Surface className={'bg-[var(--card-2)]'}>
+            <div className={'mb-3 flex flex-wrap items-center justify-between gap-3'}>
+              <div className={'text-xs font-semibold text-[var(--muted)]'}>Your requests / Owner decisions</div>
+              <button type="button" onClick={loadExpenseRequests} disabled={requestLoading} className={'rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-bold text-[var(--app-fg)] transition hover:bg-[var(--hover)] disabled:opacity-50'}>{requestLoading ? 'Refreshing…' : 'Refresh status'}</button>
+            </div>
             {requestLoading ? (
-              <div className={'rounded-[22px] border border-[var(--border)] bg-[var(--card)] px-4 py-6 text-sm text-[var(--muted)]'}>Loading expense requests...</div>
+              <div role="status" aria-live="polite" className={'grid gap-3'}><div className={'h-20 animate-pulse rounded-2xl bg-[var(--card)]'} /><div className={'h-20 animate-pulse rounded-2xl bg-[var(--card)]'} /></div>
             ) : expenseRequests.length === 0 ? (
               <div className={'rounded-[22px] border border-dashed border-[var(--border-strong)] bg-[var(--card)] px-4 py-6 text-center text-sm text-[var(--muted)]'}>No expense requests match this view.</div>
             ) : (
@@ -1073,7 +1078,12 @@ export default function ExpensesPanel({
                         <Pill className={current === 'APPROVED' ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:text-emerald-300' : current === 'REJECTED' ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/20 dark:text-rose-300' : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300'}>{current}</Pill>
                       </div>
                       <div className={'mt-3 rounded-[18px] border border-[var(--border)] bg-[var(--card-2)] p-3 text-sm text-[var(--app-fg)]'}>{safe(row.note, 'No note recorded')}</div>
-                      {safe(row.ownerDecisionNote) ? <div className={'mt-2 text-xs font-semibold text-[var(--muted)]'}>Owner note: {safe(row.ownerDecisionNote)}</div> : null}
+                      <div className={'mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-[var(--muted)]'}>
+                        <span>{current === 'PENDING' ? 'Awaiting Owner decision / No deduction yet' : current === 'APPROVED' ? 'Approved / Expense posted' : 'Rejected / No deduction'}</span>
+                        {row.decidedAt ? <span>Decision: {safeDate(row.decidedAt)}</span> : null}
+                        {row.postedExpenseId ? <span>Posted expense #{row.postedExpenseId}</span> : null}
+                      </div>
+                      {safe(row.ownerDecisionNote) ? <div className={'mt-2 rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold text-[var(--app-fg)]'}>Owner decision note: {safe(row.ownerDecisionNote)}</div> : null}
                     </div>
                   );
                 })}
