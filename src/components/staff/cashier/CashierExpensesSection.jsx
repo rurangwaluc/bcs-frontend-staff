@@ -10,7 +10,8 @@ import {
 } from "./cashier-ui";
 
 import AsyncButton from "../../AsyncButton";
-import { useState } from "react";
+import { apiFetch } from "../../../lib/api";
+import { useCallback, useEffect, useState } from "react";
 
 function expenseRecordTimeMs(row) {
   return new Date(row?.expenseDate || row?.expense_date || row?.createdAt || row?.created_at || 0).getTime() || 0;
@@ -127,6 +128,24 @@ export default function CashierExpensesSection({
   onCreateExpense,
 }) {
   const [expenseTimeSort, setExpenseTimeSort] = useState("DESC");
+  const [expenseRequests, setExpenseRequests] = useState([]);
+  const [requestLoading, setRequestLoading] = useState(true);
+  const [requestError, setRequestError] = useState("");
+
+  const loadMyExpenseRequests = useCallback(async () => {
+    setRequestLoading(true);
+    setRequestError("");
+    try {
+      const result = await apiFetch("/cash/expense-requests?limit=50", { method: "GET" });
+      setExpenseRequests(Array.isArray(result?.expenseRequests) ? result.expenseRequests : []);
+    } catch (error) {
+      setRequestError(error?.data?.error || error?.message || "Could not load expense requests");
+    } finally {
+      setRequestLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { loadMyExpenseRequests(); }, [loadMyExpenseRequests]);
 
   const rows = Array.isArray(expenses) ? expenses : [];
   const openSessionId = sessionIdOf(currentOpenSession);
@@ -331,6 +350,42 @@ export default function CashierExpensesSection({
           </div>
         </div>
       </SectionCard>
+
+      <div className="xl:col-span-2">
+        <SectionCard title="My expense requests" hint="Track your requests and see the Owner decision. Pending and rejected requests do not deduct funds."
+          right={<RefreshButton loading={requestLoading} onClick={loadMyExpenseRequests} text="Refresh status" />}>
+          {requestError ? <Banner kind="danger">{requestError}</Banner> : null}
+          {requestLoading && expenseRequests.length === 0 ? (
+            <div role="status" className="grid gap-3"><Skeleton className="h-20 w-full" /><Skeleton className="h-20 w-full" /></div>
+          ) : expenseRequests.length === 0 ? (
+            <p className="text-sm app-muted">No expense requests found.</p>
+          ) : (
+            <div className="grid gap-3">
+              {expenseRequests.map((request) => {
+                const decision = String(request?.status || "PENDING").toUpperCase();
+                return (
+                  <div key={request.id} className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-xs app-muted">Request #{request.id} / {methodLabel(request.method)}</p>
+                        <p className="mt-1 text-base font-extrabold text-[var(--app-fg)]">{money?.(request.amount)}</p>
+                        <p className="mt-1 text-xs app-muted">{categoryLabel(request.category)}</p>
+                      </div>
+                      <TinyPill tone={decision === "APPROVED" ? "success" : decision === "REJECTED" ? "danger" : "warn"}>{decision}</TinyPill>
+                    </div>
+                    <p className="mt-2 text-xs app-muted">
+                      {decision === "PENDING" ? "Awaiting Owner / No funds deducted" : decision === "APPROVED" ? "Approved / Expense recorded" : "Rejected / No funds deducted"}
+                    </p>
+                    {request.decidedAt ? <p className="mt-1 text-xs app-muted">Decision: {safeDate(request.decidedAt)}</p> : null}
+                    {request.postedExpenseId ? <p className="mt-1 text-xs app-muted">Posted expense #{request.postedExpenseId}</p> : null}
+                    {request.ownerDecisionNote ? <p className="mt-2 rounded-xl bg-[var(--card-2)] p-3 text-sm text-[var(--app-fg)]">Owner note: {request.ownerDecisionNote}</p> : null}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </SectionCard>
+      </div>
 
       <SectionCard
         title="Current cashier day expense history"
